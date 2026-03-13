@@ -3,3 +3,4 @@
 composer.lock
 .env
 *.log
+.phpunit.result.cache
