@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-openui` will be documented in this file.
 
+## [0.1.1] - 2026-03-14
+
+### Added
+- AI guidelines and skill for Laravel Boost (`resources/boost/`)
+- `openui-development` skill with comprehensive documentation for AI-assisted development
+
 ## [0.1.0] - 2026-03-14
 
 Initial release. This package provides OpenUI Generative UI integration for the Laravel AI SDK.
