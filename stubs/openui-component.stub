@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Ai\OpenUI\Components;
+
+use RMH\OpenUI\Contracts\OpenUIComponent;
+
+class {{ name }}Component implements OpenUIComponent
+{
+    /**
+     * Define the props this component accepts.
+     *
+     * Prop types: 'string', 'string?', 'int', 'int?', 'bool', 'bool?',
+     *             'float', 'float?', 'array', 'ComponentName[]', 'enum:a|b|c'
+     * Suffix '?' marks a prop as optional.
+     *
+     * @return array<string, string>
+     */
+    public function props(): array
+    {
+        return [
+{{ props }}
+        ];
+    }
+
+    /**
+     * The component name as it appears in OpenUI Lang output.
+     */
+    public function name(): string
+    {
+        return '{{ name }}';
+    }
+}
