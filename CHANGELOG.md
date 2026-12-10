@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-openui` will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- Output linter: `OpenUI::lint($output)` validates OpenUI Lang model output (fence extraction, statements, unknown components, argument count, required props, enum/type checks, unresolved references, orphans, missing `root`) and returns a structured `LintResult` of `Issue` objects
+- `openui:lint {file?}` artisan command (`--strict`, `--json`; reads STDIN when no file is given)
+- `LintOpenUIOutput` Laravel AI SDK middleware, `OpenUILintFailed` event and a `lint` config block (disabled by default) with optional single retry that appends the error list to the prompt
+
 ## [0.1.1] - 2026-03-14
 
 ### Added

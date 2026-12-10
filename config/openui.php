@@ -154,4 +154,27 @@ return [
     */
     'additional_rules' => [],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Output Linting
+    |--------------------------------------------------------------------------
+    | Validates model output against the component library (see OpenUI::lint()
+    | and `php artisan openui:lint`). The LintOpenUIOutput middleware only
+    | runs when 'enabled' is true.
+    |
+    | fail_on   — 'error' or 'warning': the severity that counts as a failure.
+    | retry     — re-run the prompt once with the error list appended
+    |             (non-streaming responses only).
+    | log       — log failures; log_channel null = default channel.
+    | functions — extra custom "@Function" names that should not raise warnings.
+    */
+    'lint' => [
+        'enabled' => env('OPENUI_LINT_ENABLED', false),
+        'fail_on' => 'error',
+        'retry' => env('OPENUI_LINT_RETRY', false),
+        'log' => true,
+        'log_channel' => null,
+        'functions' => [],
+    ],
+
 ];
