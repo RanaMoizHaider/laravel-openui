@@ -4,6 +4,7 @@ namespace RMH\OpenUI;
 
 use RMH\OpenUI\Contracts\OpenUIComponent;
 use RMH\OpenUI\Support\ComponentRegistry;
+use RMH\OpenUI\Support\ExtensionRegistry;
 use RMH\OpenUI\Support\SchemaExporter;
 use RMH\OpenUI\Support\SystemPromptBuilder;
 
@@ -86,6 +87,41 @@ class OpenUIManager
         $this->builder->flush();
 
         return $this;
+    }
+
+    /**
+     * Register a custom function the client implements, callable as `@Name(...)` in OpenUI Lang.
+     *
+     * Usage:
+     *   OpenUI::function('Percent', ['part' => 'float', 'total' => 'float'], 'Part / total as a percentage', 'string')
+     *
+     * @param  array<string, string>  $params  Ordered param => type ("?" suffix = optional)
+     */
+    public function function(string $name, array $params = [], ?string $description = null, ?string $returns = null): static
+    {
+        $this->builder->extensions()->function($name, $params, $description, $returns);
+        $this->builder->flush();
+
+        return $this;
+    }
+
+    /**
+     * Register a custom action the client handles, usable as `@Name(...)` in an action position.
+     *
+     * Usage:
+     *   OpenUI::action('CopyToClipboard', ['text' => 'string'], 'Copy text to the clipboard')
+     */
+    public function action(string $name, array $params = [], ?string $description = null): static
+    {
+        $this->builder->extensions()->action($name, $params, $description);
+        $this->builder->flush();
+
+        return $this;
+    }
+
+    public function extensions(): ExtensionRegistry
+    {
+        return $this->builder->extensions();
     }
 
     /**

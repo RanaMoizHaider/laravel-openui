@@ -277,6 +277,22 @@ php artisan openui:export --force
 'system_prompt_placement'=> 'append',  // 'append' | 'prepend'
 'custom_system_prompt'   => null,      // override the entire generated prompt
 
+'spec_version'           => env('OPENUI_SPEC_VERSION'),     // null = latest (1.1)
+'root_component'         => env('OPENUI_ROOT_COMPONENT', 'Stack'),
+
+'features' => [                        // only enable what your frontend supports
+    'state'             => true,       // $variables, $binding props, @Set / @Reset
+    'expressions'       => true,       // operators, ternaries, member access
+    'builtin_functions' => true,       // @Count, @Filter, @Sort, @Sum, @Each, ...
+    'actions'           => true,       // @ToAssistant, @OpenUrl
+    'queries'           => false,      // Query / Mutation / @Run (opt-in)
+    'edit_mode'         => false,
+    'inline_mode'       => false,
+],
+'tools'     => [],                     // tool names for Query/Mutation (when queries is on)
+'functions' => [],                     // custom @Functions your frontend registers
+'actions'   => [],                     // custom @Actions your frontend handles
+
 'components' => [...],
 
 'allowed_agents' => [],               // empty = all agents; list FQCN to restrict
@@ -286,6 +302,21 @@ php artisan openui:export --force
     'store'   => env('OPENUI_CACHE_STORE', null),
     'ttl'     => env('OPENUI_CACHE_TTL', 3600),
 ],
+```
+
+### Language Features and the Generated Prompt
+
+The generated prompt follows the [OpenUI Lang spec](https://github.com/thesysdev/openui/tree/main/spec) (1.x). It only teaches what you enable under `features`, because a prompt must not teach features the client does not support. Match these flags to your frontend library.
+
+- **`root_component`** is the component the `root` statement produces (default `Stack`). Set it to your library's root, e.g. `'Page'`.
+- **`state`**, **`expressions`**, **`builtin_functions`**, **`actions`** are on by default. **`queries`** is opt-in: it teaches `Query`, `Mutation` and `@Run`, and lists the `tools` you configure.
+- **`spec_version`** sets the version shown in the prompt. A major version below 1 turns every 1.x feature off.
+
+Register the custom functions and actions your frontend defines (`defineFunction` / `defineAction`) so the model can use them. They are described only, never executed, and must start with an uppercase letter and not clash with built-ins:
+
+```php
+OpenUI::function('Percent', ['part' => 'float', 'total' => 'float'], 'Part as a percentage', 'string');
+OpenUI::action('CopyToClipboard', ['text' => 'string'], 'Copy text to the clipboard');
 ```
 
 ---

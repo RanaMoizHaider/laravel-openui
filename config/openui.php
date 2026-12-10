@@ -23,6 +23,76 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Language Spec Version
+    |--------------------------------------------------------------------------
+    | The OpenUI Lang spec version the prompt targets (see
+    | https://github.com/thesysdev/openui/tree/main/spec). null = latest known
+    | (1.1). Set it to match your frontend's @openuidev/lang-core version.
+    | A major version below 1 turns off every 1.x feature below.
+    */
+    'spec_version' => env('OPENUI_SPEC_VERSION'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Root Component
+    |--------------------------------------------------------------------------
+    | The component the `root` statement must produce. It should match the
+    | `root` of your frontend library. Register it under `components` to
+    | document its props; 'Stack' is described automatically if you do not.
+    */
+    'root_component' => env('OPENUI_ROOT_COMPONENT', 'Stack'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Language Features
+    |--------------------------------------------------------------------------
+    | The prompt only teaches features you enable here, so enable only what
+    | your frontend client supports.
+    |
+    | state             — $variables, two-way `$binding` props, @Set / @Reset
+    | expressions       — member access, indexing, operators, ternaries
+    | builtin_functions — @Count, @Filter, @Sort, @Sum, @Avg, @Round, @Each, ...
+    | actions           — @ToAssistant, @OpenUrl (and @Set/@Reset/@Run when available)
+    | queries           — Query / Mutation / @Run; list the tools in `tools` below
+    | edit_mode         — the model answers with changed statements only
+    | inline_mode       — prose around fenced openui-lang blocks
+    */
+    'features' => [
+        'state' => true,
+        'expressions' => true,
+        'builtin_functions' => true,
+        'actions' => true,
+        'queries' => false,
+        'edit_mode' => false,
+        'inline_mode' => false,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tools (for Query / Mutation)
+    |--------------------------------------------------------------------------
+    | Only used when features.queries is true. Either a list of names, or a
+    | map of name => ['description' => '...', 'params' => ['arg' => 'string?']].
+    */
+    'tools' => [],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Functions & Actions
+    |--------------------------------------------------------------------------
+    | Functions and actions your frontend library registers
+    | (defineFunction / defineAction). They are described in the prompt only;
+    | implement them client-side. Names must start uppercase and must not clash
+    | with built-ins. Also available via OpenUI::function() / OpenUI::action().
+    |
+    | 'functions' => ['Percent' => ['params' => ['part' => 'float', 'total' => 'float'], 'description' => '...', 'returns' => 'string']],
+    | 'actions'   => ['CopyToClipboard' => ['params' => ['text' => 'string'], 'description' => '...']],
+    */
+    'functions' => [],
+    'actions' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Stream Protocol
     |--------------------------------------------------------------------------
     | NOTE: This key is a frontend-only convention. The Laravel package does NOT
