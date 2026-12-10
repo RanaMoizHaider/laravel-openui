@@ -3,6 +3,7 @@
 namespace RMH\OpenUI;
 
 use RMH\OpenUI\Contracts\OpenUIComponent;
+use RMH\OpenUI\Presets\PresetRepository;
 use RMH\OpenUI\Support\ComponentRegistry;
 use RMH\OpenUI\Support\SchemaExporter;
 use RMH\OpenUI\Support\SystemPromptBuilder;
@@ -55,6 +56,22 @@ class OpenUIManager
     public function library(array $components): static
     {
         $this->registry->registerMany($components);
+        $this->builder->flush();
+
+        return $this;
+    }
+
+    /**
+     * Load a ready-made component library preset ('shadcn'), adding its
+     * components to the registry. Existing components with the same name are
+     * replaced; pass 'none' to leave the registry untouched.
+     *
+     * Usage:
+     *   OpenUI::usePreset('shadcn')
+     */
+    public function usePreset(string $name): static
+    {
+        $this->registry->registerMany(PresetRepository::components($name));
         $this->builder->flush();
 
         return $this;

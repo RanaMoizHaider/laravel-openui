@@ -12,6 +12,7 @@ use RMH\OpenUI\Support\SystemPromptBuilder;
  * @method static OpenUIManager component(string $name, array $props)
  * @method static OpenUIManager register(OpenUIComponent $component)
  * @method static OpenUIManager library(array $components)
+ * @method static OpenUIManager usePreset(string $name)
  * @method static OpenUIManager remove(string $name)
  * @method static OpenUIManager reset()
  * @method static string systemPrompt()

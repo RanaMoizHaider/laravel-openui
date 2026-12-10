@@ -2,6 +2,16 @@
 
 All notable changes to `laravel-openui` will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- Component presets: `shadcn` preset mirroring `@openuidev/react-ui` (Stack, Card, Carousel, Tabs, Table, Callout, Stat, charts, Button(s), form fields), selectable via `preset` config / `OPENUI_PRESET` or `OpenUI::usePreset()`
+- `openui:install` command: publishes config, enables a preset, and scaffolds a streaming controller + route and an Inertia/React `<Renderer>` page
+- Controller and React page stubs in `stubs/`
+
+### Changed
+- README quickstart rewritten around `openui:install`; frontend examples now use `<Renderer response library isStreaming />`
+
 ## [0.1.1] - 2026-03-14
 
 ### Added
