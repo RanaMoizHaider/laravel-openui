@@ -24,27 +24,30 @@ Component Library → System Prompt → LLM → OpenUI Lang → Frontend Rendere
 
 Determine the right integration approach:
 
-All agents need UI? → Global middleware (`InjectOpenUIPrompt`)
-Specific agents only? → `GeneratesUI` trait with `withUI()` / `withoutUI()` toggles
-Per-agent control? → Add middleware to specific agent's `middleware()` method
+Middleware approach? → Add `InjectOpenUIPrompt` to the agent's `middleware()` (HasMiddleware)
+Explicit opt-in with toggles? → `GeneratesUI` trait with `withUI()` / `withoutUI()`
 One-off usage? → Inline: `OpenUI::systemPrompt()` concatenated to instructions
 
 ## Basic Usage
 
-### Global Middleware (Zero-Touch)
+### Per-agent Middleware
 
 ```php
-// AppServiceProvider.php
 use RMH\OpenUI\Middleware\InjectOpenUIPrompt;
-use Laravel\Ai\Facades\Ai;
+use Laravel\Ai\Contracts\HasMiddleware;
 
-public function boot(): void
+class MyAgent implements Agent, HasMiddleware
 {
-    Ai::middleware([InjectOpenUIPrompt::class]);
+    use Promptable;
+
+    public function middleware(): array
+    {
+        return [new InjectOpenUIPrompt];
+    }
 }
 ```
 
-All agents automatically receive the OpenUI system prompt.
+On `laravel/ai` ^1.0 the middleware receives the immutable `PendingStep` and passes down a copy via `withInstructions()`.
 
 ### GeneratesUI Trait (Explicit Opt-In)
 
@@ -262,7 +265,7 @@ OpenUI::exporter();
 ## Key Patterns
 
 - Namespace: `RMH\OpenUI`
-- Middleware: `InjectOpenUIPrompt` for global, `GeneratesUI` trait for per-agent
+- Middleware: `InjectOpenUIPrompt` via `HasMiddleware`, or `GeneratesUI` trait
 - Agent method: Rename `instructions()` to `agentInstructions()` when using trait
 - Frontend: `@openuidev/react-lang` renderer
 
