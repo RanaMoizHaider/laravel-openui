@@ -2,7 +2,14 @@
 
 All notable changes to `laravel-openui` will be documented in this file.
 
-## [0.1.1] - 2026-03-14
+## [Unreleased]
+
+### Added
+- `openui:export --format=spec` and `OpenUI::spec()` / `OpenUI::specJson()` emit the upstream OpenUI LibrarySpec (`LibrarySpecBuilder`)
+- Optional component descriptions (`_description` key, `description` argument, or `description()` on component classes) and prop descriptions (`['type' => 'string', 'description' => '...']`)
+- `spec` config block for `id`, `version`, `root`, `groups`, custom `functions` and `actions`
+
+ - 2026-03-14
 
 ### Added
 - AI guidelines and skill for Laravel Boost (`resources/boost/`)
