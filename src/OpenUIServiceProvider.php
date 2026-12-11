@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use RMH\OpenUI\Commands\OpenUIExportCommand;
 use RMH\OpenUI\Commands\OpenUIMakeComponentCommand;
 use RMH\OpenUI\Support\ComponentRegistry;
+use RMH\OpenUI\Support\ExtensionRegistry;
 use RMH\OpenUI\Support\LibrarySpecBuilder;
 use RMH\OpenUI\Support\SchemaExporter;
 use RMH\OpenUI\Support\SystemPromptBuilder;
@@ -23,6 +24,13 @@ class OpenUIServiceProvider extends ServiceProvider
             return $registry;
         });
 
+        $this->app->singleton(ExtensionRegistry::class, function ($app) {
+            return (new ExtensionRegistry)->loadFromConfig(
+                $app['config']->get('openui.functions', []),
+                $app['config']->get('openui.actions', []),
+            );
+        });
+
         $this->app->singleton(SystemPromptBuilder::class, function ($app) {
             $config = $app['config']->get('openui');
             $cacheStore = $app['cache']->store($config['cache']['store'] ?? null);
@@ -31,6 +39,7 @@ class OpenUIServiceProvider extends ServiceProvider
                 $app->make(ComponentRegistry::class),
                 $config,
                 $cacheStore,
+                $app->make(ExtensionRegistry::class),
             );
         });
 

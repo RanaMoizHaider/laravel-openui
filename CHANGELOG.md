@@ -5,9 +5,17 @@ All notable changes to `laravel-openui` will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- System prompt updated to OpenUI Lang spec 1.x: `$state` variables, `@` built-ins (`@Count`, `@Filter`, `@Sort`, `@Sum`, ...), expressions and ternaries, actions (`@Set`, `@Reset`, `@Run`, `@ToAssistant`, `@OpenUrl`), and opt-in `Query` / `Mutation`
+- `features` config (`state`, `expressions`, `builtin_functions`, `actions`, `queries`, `edit_mode`, `inline_mode`) so the prompt only teaches what the client supports
+- `root_component`, `spec_version` and `tools` config keys
+- Custom functions and actions via `functions` / `actions` config or `OpenUI::function()` / `OpenUI::action()`
 - `openui:export --format=spec` and `OpenUI::spec()` / `OpenUI::specJson()` emit the upstream OpenUI LibrarySpec (`LibrarySpecBuilder`)
 - Optional component descriptions (`_description` key, `description` argument, or `description()` on component classes) and prop descriptions (`['type' => 'string', 'description' => '...']`)
 - `spec` config block for `id`, `version`, `root`, `groups`, custom `functions` and `actions`
+
+### Changed
+- Removed over-assertive hard-coded rules the spec does not state ("NEVER use XML/JSON", "first statement MUST be", "root is always Stack"). `Stack` remains the default root
+- The prompt cache key now covers config, features and custom functions/actions
 
 ## [0.2.0] - 2026-12-10
 

@@ -14,6 +14,8 @@ use RMH\OpenUI\Support\SystemPromptBuilder;
  * @method static OpenUIManager library(array $components)
  * @method static OpenUIManager remove(string $name)
  * @method static OpenUIManager reset()
+ * @method static OpenUIManager function(string $name, array $params = [], ?string $description = null, ?string $returns = null)
+ * @method static OpenUIManager action(string $name, array $params = [], ?string $description = null)
  * @method static string systemPrompt()
  * @method static void flushCache()
  * @method static array spec(array $options = [])
