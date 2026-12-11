@@ -406,6 +406,72 @@ OpenUI::action('CopyToClipboard', ['text' => 'string'], 'Copy text to the clipbo
 
 ---
 
+## Linting Model Output
+
+A lightweight, PHP-side validator for OpenUI Lang output (an alternative to the JS-only Autofix service). It does not repair output; it reports what is wrong so you can log it or ask the model to fix it.
+
+```php
+use RMH\OpenUI\Facades\OpenUI;
+
+$result = OpenUI::lint($response->text);
+
+$result->passes();      // no errors (warnings tolerated); passes(strict: true) also rejects warnings
+$result->errors();      // list<Issue>
+$result->feedback();    // "- line 2: [unknown-component] ..." bullet list for a retry prompt
+```
+
+Markdown fences, `]]>openui:` marker lines, comments and multi-line statements are handled like the upstream spec; line numbers refer to the original text. Each `Issue` has `code`, `severity` (`error`|`warning`), `message`, `line`, `statement` and `component`.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `empty-output`, `no-program`, `missing-root`, `root-not-component` | error | Nothing renderable / no valid entry |
+| `unknown-component` | error | Not in the registry (suggests close matches; flags `Count(x)` missing its `@`) |
+| `missing-required`, `too-many-args` | error | Positional argument count vs. the prop schema |
+| `invalid-enum`, `type-mismatch`, `wrong-component` | error | Literal (or resolved reference) does not fit the prop type (`number` for a `string` prop is a warning) |
+| `unresolved-reference` | error | Bare name with no matching statement |
+| `inline-reserved` | error | `Query`/`Mutation` used inside a value position |
+| `syntax-error`, `unterminated-string` | error | Unparseable statement |
+| `orphan-statement`, `duplicate-statement`, `undeclared-state`, `unknown-function`, `skipped-line`, `trailing-tokens` | warning | Suspicious but renderable |
+
+Expressions that cannot be evaluated statically (ternaries, function calls, member access) are not type-checked.
+
+### Artisan command
+
+```bash
+php artisan openui:lint storage/app/response.txt
+php artisan openui:lint response.txt --strict --json
+cat response.txt | php artisan openui:lint
+```
+
+Exits non-zero on failure, so it works in CI.
+
+### Middleware, event and retry
+
+```php
+use RMH\OpenUI\Middleware\InjectOpenUIPrompt;
+use RMH\OpenUI\Middleware\LintOpenUIOutput;
+
+public function middleware(): array
+{
+    return [new InjectOpenUIPrompt, new LintOpenUIOutput];
+}
+```
+
+Enable it in `config/openui.php` (off by default):
+
+```php
+'lint' => [
+    'enabled' => env('OPENUI_LINT_ENABLED', false),
+    'fail_on' => 'error',   // or 'warning'
+    'retry' => false,       // re-run once with the error list appended to the prompt
+    'log' => true,
+    'log_channel' => null,
+    'functions' => [],      // custom @Functions that should not raise warnings
+],
+```
+
+On failure the middleware logs a warning and dispatches `RMH\OpenUI\Events\OpenUILintFailed` (`output`, `result`, `agent`, `retried`). With `retry` on, a non-streaming response is retried once; streamed responses are linted after completion without a retry.
+
 ## Frontend Integration
 
 ### Option 1: Use Exported Schema (Recommended)

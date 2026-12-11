@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Facade;
 use RMH\OpenUI\Contracts\OpenUIComponent;
 use RMH\OpenUI\OpenUIManager;
 use RMH\OpenUI\Support\ComponentRegistry;
+use RMH\OpenUI\Support\Lint\LintResult;
 use RMH\OpenUI\Support\SystemPromptBuilder;
 
 /**
@@ -19,6 +20,7 @@ use RMH\OpenUI\Support\SystemPromptBuilder;
  * @method static OpenUIManager action(string $name, array $params = [], ?string $description = null)
  * @method static string systemPrompt()
  * @method static void flushCache()
+ * @method static LintResult lint(string $output)
  * @method static array spec(array $options = [])
  * @method static string specJson(array $options = [], bool $pretty = false)
  * @method static ComponentRegistry registry()

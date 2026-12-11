@@ -17,6 +17,9 @@ All notable changes to `laravel-openui` will be documented in this file.
 - `spec` config block for `id`, `version`, `root`, `groups`, custom `functions` and `actions`
 - `openui:check` command: exits non-zero when the committed frontend export differs from the PHP registry (CI drift detection)
 - `openui:doctor` command: pass/warn/fail diagnostics for config, components, nested refs, cache, `laravel/ai`, middleware, prompt size and export freshness
+- Output linter: `OpenUI::lint($output)` validates OpenUI Lang model output (fence extraction, statements, unknown components, argument count, required props, enum/type checks, unresolved references, orphans, missing `root`) and returns a structured `LintResult` of `Issue` objects
+- `openui:lint {file?}` artisan command (`--strict`, `--json`; reads STDIN when no file is given)
+- `LintOpenUIOutput` Laravel AI SDK middleware, `OpenUILintFailed` event and a `lint` config block (disabled by default) with optional single retry that appends the error list to the prompt
 
 ### Changed
 - README quickstart rewritten around `openui:install`; frontend examples now use `<Renderer response library isStreaming />`
