@@ -1,0 +1,75 @@
+import { Renderer } from '@openuidev/react-lang';
+import { openuiLibrary } from '@openuidev/react-ui/genui-lib';
+import { Head } from '@inertiajs/react';
+import { FormEvent, useRef, useState } from 'react';
+
+// `openuiLibrary` is the component library behind the `shadcn` preset
+// (Stack, Card, Carousel, Table, Tabs, Callout, charts, forms...).
+// Custom components? Build your own with createLibrary()/defineComponent()
+// from '@openuidev/react-lang' and run `php artisan openui:export`.
+
+export default function OpenUIChat() {
+    const [message, setMessage] = useState('');
+    const [response, setResponse] = useState('');
+    const [isStreaming, setIsStreaming] = useState(false);
+    const abort = useRef<AbortController | null>(null);
+
+    async function send(event: FormEvent) {
+        event.preventDefault();
+        if (!message.trim() || isStreaming) return;
+
+        abort.current?.abort();
+        abort.current = new AbortController();
+        setResponse('');
+        setIsStreaming(true);
+
+        try {
+            const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+            const res = await fetch('{{ route }}', {
+                method: 'POST',
+                signal: abort.current.signal,
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, Accept: 'text/plain' },
+                body: JSON.stringify({ message }),
+            });
+
+            const reader = res.body!.getReader();
+            const decoder = new TextDecoder();
+            let text = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                text += decoder.decode(value, { stream: true });
+                setResponse(text);
+            }
+        } finally {
+            setIsStreaming(false);
+        }
+    }
+
+    return (
+        <>
+            <Head title="OpenUI" />
+            <div className="mx-auto max-w-3xl space-y-6 p-6">
+                <form onSubmit={send} className="flex gap-2">
+                    <input
+                        className="flex-1 rounded border px-3 py-2"
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        placeholder="Ask for a dashboard, a table, a form..."
+                    />
+                    <button className="rounded border px-4 py-2" disabled={isStreaming}>
+                        Send
+                    </button>
+                </form>
+
+                <Renderer
+                    response={response}
+                    library={openuiLibrary}
+                    isStreaming={isStreaming}
+                    onAction={(event) => console.log('OpenUI action', event.type, event.params)}
+                />
+            </div>
+        </>
+    );
+}

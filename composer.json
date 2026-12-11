@@ -1,7 +1,7 @@
 {
     "name": "rmh/laravel-openui",
     "description": "OpenUI Generative UI integration for the Laravel AI SDK - inject OpenUI Lang system prompts, define component libraries, and stream structured UI responses.",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -21,11 +21,11 @@
     ],
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^12.0",
-        "laravel/ai": "^0.3"
+        "laravel/framework": "^12.0|^13.0",
+        "laravel/ai": "^0.3|^1.0"
     },
     "require-dev": {
-        "orchestra/testbench": "^10.0",
+        "orchestra/testbench": "^10.0|^11.0",
         "phpunit/phpunit": "^11.0",
         "laravel/pint": "^1.0"
     },
