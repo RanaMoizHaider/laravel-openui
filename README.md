@@ -481,6 +481,27 @@ OpenUI::flushCache();
 
 ---
 
+## CI Drift Detection & Doctor
+
+Fail CI when the committed frontend file no longer matches your PHP component library:
+
+```bash
+php artisan openui:check                      # resources/js/openui.ts (zod)
+php artisan openui:check --format=json --path=resources/js/openui.json
+```
+
+The command reuses `SchemaExporter`, ignores the auto-generated timestamp header, prints a `-`/`+` summary of differing lines, and exits non-zero on drift or a missing file. Fix with `php artisan openui:export --force`.
+
+Diagnose your whole setup with:
+
+```bash
+php artisan openui:doctor [--strict] [--path=...] [--format=...]
+```
+
+It reports `PASS` / `WARN` / `FAIL` for config sanity, registered components, nested component references that don't exist, an empty library, the cache store, the installed `laravel/ai` version, the middleware, the estimated system prompt size (chars / 4; warns above ~4000 tokens) and frontend export freshness. It exits non-zero on any failure (`--strict` also fails on warnings). Note: `laravel/ai` has no global middleware registry to introspect, so the middleware check confirms the class is available rather than that you registered it.
+
+---
+
 ## Testing
 
 When writing tests for agents that use OpenUI, you can temporarily disable injection:

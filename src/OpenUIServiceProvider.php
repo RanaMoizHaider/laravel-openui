@@ -3,6 +3,8 @@
 namespace RMH\OpenUI;
 
 use Illuminate\Support\ServiceProvider;
+use RMH\OpenUI\Commands\OpenUICheckCommand;
+use RMH\OpenUI\Commands\OpenUIDoctorCommand;
 use RMH\OpenUI\Commands\OpenUIExportCommand;
 use RMH\OpenUI\Commands\OpenUIInstallCommand;
 use RMH\OpenUI\Commands\OpenUIMakeComponentCommand;
@@ -83,6 +85,8 @@ class OpenUIServiceProvider extends ServiceProvider
             $this->commands([
                 OpenUIMakeComponentCommand::class,
                 OpenUIExportCommand::class,
+                OpenUICheckCommand::class,
+                OpenUIDoctorCommand::class,
                 OpenUIInstallCommand::class,
             ]);
         }

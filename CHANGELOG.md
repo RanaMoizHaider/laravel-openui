@@ -15,6 +15,8 @@ All notable changes to `laravel-openui` will be documented in this file.
 - `openui:export --format=spec` and `OpenUI::spec()` / `OpenUI::specJson()` emit the upstream OpenUI LibrarySpec (`LibrarySpecBuilder`)
 - Optional component descriptions (`_description` key, `description` argument, or `description()` on component classes) and prop descriptions (`['type' => 'string', 'description' => '...']`)
 - `spec` config block for `id`, `version`, `root`, `groups`, custom `functions` and `actions`
+- `openui:check` command: exits non-zero when the committed frontend export differs from the PHP registry (CI drift detection)
+- `openui:doctor` command: pass/warn/fail diagnostics for config, components, nested refs, cache, `laravel/ai`, middleware, prompt size and export freshness
 
 ### Changed
 - README quickstart rewritten around `openui:install`; frontend examples now use `<Renderer response library isStreaming />`
