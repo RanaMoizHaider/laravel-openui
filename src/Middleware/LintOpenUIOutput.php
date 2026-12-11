@@ -18,6 +18,10 @@ use RMH\OpenUI\Support\Lint\LintResult;
  * error list appended (non-streaming responses only; streams are linted
  * after completion without a retry).
  *
+ * On laravel/ai 1.x the middleware wraps each generation step and `$next`
+ * returns a lazy StepResult, so output is linted (and logged / dispatched)
+ * once the final step completes, but `retry` has no effect there.
+ *
  *   public function middleware(): array
  *   {
  *       return [new InjectOpenUIPrompt, new LintOpenUIOutput];
@@ -40,7 +44,14 @@ class LintOpenUIOutput
         if (is_object($response) && method_exists($response, 'then')) {
             $response->then(function ($completed) use ($prompt): void {
                 $text = is_object($completed) ? ($completed->text ?? null) : null;
-                if (is_string($text)) {
+
+                // laravel/ai 1.x runs middleware per generation step: skip steps that
+                // still call tools (intermediate steps), lint only the final answer.
+                if (! empty($completed->toolCalls ?? [])) {
+                    return;
+                }
+
+                if (is_string($text) && $text !== '') {
                     $this->report($prompt, $text, OpenUI::lint($text), false);
                 }
             });
