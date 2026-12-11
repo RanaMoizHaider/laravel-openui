@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Laravel\Ai\Streaming\Events\TextDelta;
+use RMH\OpenUI\Facades\OpenUI;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+use function Laravel\Ai\agent;
+
+class OpenUIChatController extends Controller
+{
+    /**
+     * Stream an OpenUI Lang response as plain text.
+     *
+     * The frontend appends each chunk to a string and hands it to
+     * <Renderer response={...} isStreaming={...} />.
+     */
+    public function __invoke(Request $request): StreamedResponse
+    {
+        $message = $request->validate(['message' => ['required', 'string']])['message'];
+
+        return response()->stream(function () use ($message) {
+            $stream = agent(
+                instructions: 'You are a helpful assistant.'."\n\n".OpenUI::systemPrompt(),
+            )->stream($message);
+
+            foreach ($stream as $event) {
+                if ($event instanceof TextDelta) {
+                    echo $event->delta;
+
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
+                    flush();
+                }
+            }
+        }, 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+}

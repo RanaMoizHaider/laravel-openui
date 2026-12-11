@@ -2,9 +2,9 @@
 
 namespace RMH\OpenUI\Tests\Unit;
 
-use RMH\OpenUI\Support\ComponentRegistry;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use RMH\OpenUI\Support\ComponentRegistry;
 
 class ComponentRegistryTest extends TestCase
 {
@@ -21,7 +21,7 @@ class ComponentRegistryTest extends TestCase
     {
         $registry = new ComponentRegistry;
         $registry->loadFromConfig([
-            'Card'  => ['title' => 'string'],
+            'Card' => ['title' => 'string'],
             'Table' => ['columns' => 'array'],
         ]);
 
