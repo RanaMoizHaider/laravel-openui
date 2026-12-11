@@ -7,27 +7,22 @@ use RMH\OpenUI\Facades\OpenUI;
 use RMH\OpenUI\Support\PromptComposer;
 
 /**
- * Laravel AI SDK middleware that injects the OpenUI system prompt into any agent
- * without the agent needing to know about OpenUI at all.
+ * Laravel AI SDK agent middleware that injects the OpenUI system prompt.
  *
- * Register globally in a service provider:
- *   use Laravel\Ai\Facades\Ai;
- *   Ai::middleware([InjectOpenUIPrompt::class]);
- *
- * Or per-agent via the agent's middleware() method:
+ * Per-agent (laravel/ai ^1.0, via the HasMiddleware contract):
  *   public function middleware(): array
  *   {
  *       return [new InjectOpenUIPrompt];
  *   }
  *
- * Restrict to specific agents via config('openui.allowed_agents').
+ * On laravel/ai ^1.0 the middleware receives a Laravel\Ai\PendingStep for every
+ * generation step; it is immutable, so a revised copy (withInstructions) is
+ * passed down the pipeline. For older/legacy pipelines that hand over a mutable
+ * prompt object exposing ->instructions and ->agent, the object is updated in place.
  *
- * The $prompt parameter is typed as object (rather than the concrete
- * Laravel\Ai\Prompts\AgentPrompt) because the middleware accesses
- * mutable properties ($prompt->instructions, $prompt->agent) that are
- * set by the AI SDK pipeline at runtime, not present on the read-only
- * AgentPrompt constructor. Using object keeps the middleware testable
- * without a full SDK boot.
+ * Restrict to specific agents via config('openui.allowed_agents').
+ * Injection is idempotent: instructions that already contain the OpenUI prompt
+ * (e.g. via the GeneratesUI trait) are left untouched.
  */
 class InjectOpenUIPrompt
 {
@@ -41,9 +36,18 @@ class InjectOpenUIPrompt
             return $next($prompt);
         }
 
-        $this->inject($prompt);
+        return $next($this->inject($prompt));
+    }
 
-        return $next($prompt);
+    protected function resolveAgent(object $prompt): ?object
+    {
+        if (isset($prompt->agent) && is_object($prompt->agent)) {
+            return $prompt->agent;
+        }
+
+        $agent = $prompt->options->agent ?? null;
+
+        return is_object($agent) ? $agent : null;
     }
 
     protected function agentIsRestricted(object $prompt): bool
@@ -54,15 +58,33 @@ class InjectOpenUIPrompt
             return false;
         }
 
-        return ! in_array(get_class($prompt->agent), $allowedAgents);
+        $agent = $this->resolveAgent($prompt);
+
+        return $agent === null || ! in_array(get_class($agent), $allowedAgents);
     }
 
-    protected function inject(object $prompt): void
+    protected function inject(object $prompt): object
     {
-        $prompt->instructions = PromptComposer::combine(
-            $prompt->instructions,
-            OpenUI::systemPrompt(),
+        $openUI = OpenUI::systemPrompt();
+        $current = (string) ($prompt->instructions ?? '');
+
+        if ($current !== '' && str_contains($current, $openUI)) {
+            return $prompt;
+        }
+
+        $combined = PromptComposer::combine(
+            $current,
+            $openUI,
             config('openui.system_prompt_placement', 'append')
         );
+
+        // laravel/ai ^1.0: immutable PendingStep.
+        if (method_exists($prompt, 'withInstructions')) {
+            return $prompt->withInstructions($combined);
+        }
+
+        $prompt->instructions = $combined;
+
+        return $prompt;
     }
 }

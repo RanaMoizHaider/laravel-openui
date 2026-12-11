@@ -224,4 +224,25 @@ return [
     */
     'additional_rules' => [],
 
+    /*
+    |--------------------------------------------------------------------------
+    | LibrarySpec
+    |--------------------------------------------------------------------------
+    | Metadata for the upstream OpenUI LibrarySpec emitted by
+    | `php artisan openui:export --format=spec` and OpenUI::spec().
+    |
+    | id / version / root are optional. 'root' must name a registered component.
+    | 'groups' is a list of ['name' => ..., 'components' => [...], 'notes' => [...]].
+    | 'functions' and 'actions' map a PascalCase name to
+    | ['description' => ..., 'params' => ['arg' => 'string'], 'returns' => 'string'].
+    */
+    'spec' => [
+        'id' => null,
+        'version' => null,
+        'root' => null,
+        'groups' => [],
+        'functions' => [],
+        'actions' => [],
+    ],
+
 ];

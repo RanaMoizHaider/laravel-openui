@@ -7,6 +7,7 @@ use RMH\OpenUI\Commands\OpenUIExportCommand;
 use RMH\OpenUI\Commands\OpenUIMakeComponentCommand;
 use RMH\OpenUI\Support\ComponentRegistry;
 use RMH\OpenUI\Support\ExtensionRegistry;
+use RMH\OpenUI\Support\LibrarySpecBuilder;
 use RMH\OpenUI\Support\SchemaExporter;
 use RMH\OpenUI\Support\SystemPromptBuilder;
 
@@ -46,6 +47,11 @@ class OpenUIServiceProvider extends ServiceProvider
             return new SchemaExporter(
                 $app->make(ComponentRegistry::class),
             );
+        });
+
+        $this->app->bind(LibrarySpecBuilder::class, function ($app) {
+            return (new LibrarySpecBuilder($app->make(ComponentRegistry::class)))
+                ->with($app['config']->get('openui.spec', []));
         });
 
         $this->app->singleton(OpenUIManager::class, function ($app) {

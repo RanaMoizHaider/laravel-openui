@@ -9,7 +9,7 @@ use RMH\OpenUI\Support\ComponentRegistry;
 use RMH\OpenUI\Support\SystemPromptBuilder;
 
 /**
- * @method static OpenUIManager component(string $name, array $props)
+ * @method static OpenUIManager component(string $name, array $props, ?string $description = null)
  * @method static OpenUIManager register(OpenUIComponent $component)
  * @method static OpenUIManager library(array $components)
  * @method static OpenUIManager remove(string $name)
@@ -18,6 +18,8 @@ use RMH\OpenUI\Support\SystemPromptBuilder;
  * @method static OpenUIManager action(string $name, array $params = [], ?string $description = null)
  * @method static string systemPrompt()
  * @method static void flushCache()
+ * @method static array spec(array $options = [])
+ * @method static string specJson(array $options = [], bool $pretty = false)
  * @method static ComponentRegistry registry()
  * @method static SystemPromptBuilder builder()
  *

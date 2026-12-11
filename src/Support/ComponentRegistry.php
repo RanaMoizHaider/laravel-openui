@@ -18,6 +18,20 @@ class ComponentRegistry
      */
     protected array $components = [];
 
+    /**
+     * Optional component descriptions, keyed by component name.
+     *
+     * @var array<string, string>
+     */
+    protected array $descriptions = [];
+
+    /**
+     * Optional prop descriptions, keyed by component then prop name.
+     *
+     * @var array<string, array<string, string>>
+     */
+    protected array $propDescriptions = [];
+
     public function loadFromConfig(array $components): static
     {
         foreach ($components as $name => $props) {
@@ -30,19 +44,73 @@ class ComponentRegistry
     /**
      * Register a component with its prop schema.
      *
-     * @param  array<string, string>  $props
+     * A prop may be a type string ('string?') or an array with a 'type' and an
+     * optional 'description' (['type' => 'string?', 'description' => '...']).
+     * The reserved key '_description' describes the component itself; it can
+     * also be passed as $description.
+     *
+     * @param  array<string, string|array{type: string, description?: string}|string>  $props
      *
      * @throws InvalidArgumentException if any prop type is invalid.
      */
-    public function register(string $name, array $props): static
+    public function register(string $name, array $props, ?string $description = null): static
     {
-        foreach ($props as $prop => $type) {
-            $this->validatePropType($prop, $type);
+        $description ??= $props['_description'] ?? null;
+        unset($props['_description']);
+
+        if ($description !== null && ! is_string($description)) {
+            throw new InvalidArgumentException("OpenUI component [{$name}] description must be a string.");
         }
 
-        $this->components[$name] = $props;
+        $types = [];
+        $propDescriptions = [];
+
+        foreach ($props as $prop => $definition) {
+            if (is_array($definition)) {
+                $type = $definition['type'] ?? null;
+                $propDescription = $definition['description'] ?? null;
+
+                if (! is_string($type)) {
+                    throw new InvalidArgumentException("OpenUI prop [{$prop}] must define a string 'type'.");
+                }
+
+                if ($propDescription !== null && ! is_string($propDescription)) {
+                    throw new InvalidArgumentException("OpenUI prop [{$prop}] description must be a string.");
+                }
+
+                if ($propDescription !== null && $propDescription !== '') {
+                    $propDescriptions[$prop] = $propDescription;
+                }
+            } else {
+                $type = $definition;
+            }
+
+            $this->validatePropType($prop, $type);
+            $types[$prop] = $type;
+        }
+
+        $this->components[$name] = $types;
+        unset($this->descriptions[$name], $this->propDescriptions[$name]);
+
+        if ($description !== null && $description !== '') {
+            $this->descriptions[$name] = $description;
+        }
+
+        if ($propDescriptions !== []) {
+            $this->propDescriptions[$name] = $propDescriptions;
+        }
 
         return $this;
+    }
+
+    public function description(string $name): ?string
+    {
+        return $this->descriptions[$name] ?? null;
+    }
+
+    public function propDescription(string $name, string $prop): ?string
+    {
+        return $this->propDescriptions[$name][$prop] ?? null;
     }
 
     /**
@@ -65,7 +133,7 @@ class ComponentRegistry
      */
     public function remove(string $name): static
     {
-        unset($this->components[$name]);
+        unset($this->components[$name], $this->descriptions[$name], $this->propDescriptions[$name]);
 
         return $this;
     }
@@ -76,6 +144,8 @@ class ComponentRegistry
     public function reset(): static
     {
         $this->components = [];
+        $this->descriptions = [];
+        $this->propDescriptions = [];
 
         return $this;
     }

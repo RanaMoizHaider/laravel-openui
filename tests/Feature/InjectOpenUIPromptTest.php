@@ -2,6 +2,10 @@
 
 namespace RMH\OpenUI\Tests\Feature;
 
+use Laravel\Ai\Contracts\Agent;
+use Laravel\Ai\Gateway\TextGenerationOptions;
+use Laravel\Ai\PendingStep;
+use Laravel\Ai\Promptable;
 use Orchestra\Testbench\TestCase;
 use RMH\OpenUI\Middleware\InjectOpenUIPrompt;
 use RMH\OpenUI\OpenUIServiceProvider;
@@ -112,5 +116,71 @@ class InjectOpenUIPromptTest extends TestCase
         // OpenUI prompt comes first; base instructions come at the end
         $this->assertStringStartsWith('You can respond using OpenUI Lang', $prompt->instructions);
         $this->assertStringEndsWith('Base instructions.', $prompt->instructions);
+    }
+
+    public function test_injects_into_immutable_pending_step(): void
+    {
+        $step = $this->pendingStep('Base instructions.');
+
+        $result = (new InjectOpenUIPrompt)->handle($step, fn ($s) => $s);
+
+        $this->assertNotSame($step, $result);
+        $this->assertSame('Base instructions.', $step->instructions);
+        $this->assertStringStartsWith('Base instructions.', $result->instructions);
+        $this->assertStringContainsString('OpenUI Lang', $result->instructions);
+    }
+
+    public function test_pending_step_injection_is_idempotent(): void
+    {
+        $middleware = new InjectOpenUIPrompt;
+        $once = $middleware->handle($this->pendingStep('Base.'), fn ($s) => $s);
+        $twice = $middleware->handle($once, fn ($s) => $s);
+
+        $this->assertSame($once->instructions, $twice->instructions);
+    }
+
+    public function test_pending_step_respects_allowed_agents(): void
+    {
+        $step = $this->pendingStep('Base.');
+        config(['openui.allowed_agents' => [FakeAgent::class]]);
+
+        $result = (new InjectOpenUIPrompt)->handle($step, fn ($s) => $s);
+
+        $this->assertSame('Base.', $result->instructions);
+
+        config(['openui.allowed_agents' => [get_class($step->options->agent)]]);
+
+        $result = (new InjectOpenUIPrompt)->handle($step, fn ($s) => $s);
+
+        $this->assertStringContainsString('OpenUI Lang', $result->instructions);
+    }
+
+    protected function pendingStep(string $instructions): object
+    {
+        if (! class_exists(PendingStep::class)) {
+            $this->markTestSkipped('laravel/ai PendingStep requires ^1.0.');
+        }
+
+        $agent = new class implements Agent
+        {
+            use Promptable;
+
+            public function instructions(): string
+            {
+                return 'x';
+            }
+        };
+
+        return new PendingStep(
+            number: 0,
+            isFinalStep: false,
+            provider: 'openai',
+            model: 'gpt',
+            instructions: $instructions,
+            messages: [],
+            tools: [],
+            schema: null,
+            options: new TextGenerationOptions(agent: $agent),
+        );
     }
 }
