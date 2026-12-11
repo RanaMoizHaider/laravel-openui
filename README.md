@@ -8,6 +8,8 @@
 
 This package connects [OpenUI](https://openui.com) — the open standard for Generative UI — with the [Laravel AI SDK](https://laravel.com/docs/12.x/ai-sdk). It handles system prompt injection, component library management, caching, and streaming, so your agents can respond with structured, interactive UI instead of plain text.
 
+**Requirements:** PHP 8.3+, Laravel 12 or 13, `laravel/ai` ^0.3 or ^1.0.
+
 ---
 
 ## How It Works
@@ -97,23 +99,33 @@ Presets load first, so entries in `config('openui.components')` or `OpenUI::comp
 
 ## Usage
 
-### Option 1: Global Middleware (zero-touch, all agents)
+### Option 1: Per-agent Middleware
 
-Register the middleware once in your `AppServiceProvider` and every agent will automatically receive the OpenUI system prompt:
+On `laravel/ai` ^1.0, agent middleware is declared on the agent via the `HasMiddleware` contract and runs once per generation step. `InjectOpenUIPrompt` receives the SDK's immutable `PendingStep` and passes down a copy with the OpenUI prompt added to its instructions (idempotent across steps):
 
 ```php
-// app/Providers/AppServiceProvider.php
-
 use RMH\OpenUI\Middleware\InjectOpenUIPrompt;
-use Laravel\Ai\Facades\Ai;
+use Laravel\Ai\Contracts\Agent;
+use Laravel\Ai\Contracts\HasMiddleware;
+use Laravel\Ai\Promptable;
 
-public function boot(): void
+class MyAgent implements Agent, HasMiddleware
 {
-    Ai::middleware([InjectOpenUIPrompt::class]);
+    use Promptable;
+
+    public function instructions(): string
+    {
+        return 'You are a helpful assistant.';
+    }
+
+    public function middleware(): array
+    {
+        return [new InjectOpenUIPrompt];
+    }
 }
 ```
 
-Your agents need no changes. Stream the response back to your OpenUI frontend:
+Stream the response back to your OpenUI frontend:
 
 ```php
 Route::post('/chat', function (Request $request) {
@@ -157,35 +169,7 @@ HotelSearchAgent::make()->withoutUI()->prompt('Find hotels in Paris');
 
 ---
 
-### Option 3: Per-agent Middleware
-
-Add the middleware only to specific agents:
-
-```php
-use RMH\OpenUI\Middleware\InjectOpenUIPrompt;
-use Laravel\Ai\Contracts\Agent;
-use Laravel\Ai\Contracts\HasMiddleware;
-use Laravel\Ai\Promptable;
-
-class HotelSearchAgent implements Agent, HasMiddleware
-{
-    use Promptable;
-
-    public function instructions(): string
-    {
-        return 'You are a helpful hotel search assistant.';
-    }
-
-    public function middleware(): array
-    {
-        return [new InjectOpenUIPrompt];
-    }
-}
-```
-
----
-
-### Option 4: Anonymous Agents / Inline Calls
+### Option 3: Anonymous Agents / Inline Calls
 
 ```php
 use RMH\OpenUI\Facades\OpenUI;
@@ -300,7 +284,7 @@ export const openUISchema = z.object({
 | Option | Description |
 |--------|-------------|
 | `--path=...` | Custom output path (default: `resources/js/openui.ts`) |
-| `--format=zod\|ts\|json` | Output format (default: `zod`) |
+| `--format=zod\|ts\|json\|spec` | Output format (default: `zod`). `spec` writes a LibrarySpec to `resources/js/openui.spec.json` by default |
 | `--types` | TypeScript types only (shorthand for `--format=ts`) |
 | `--force` | Overwrite existing file |
 
@@ -320,6 +304,50 @@ php artisan openui:export --format=json --path=schema.json
 php artisan openui:export --force
 ```
 
+### Export a LibrarySpec
+
+Emit the upstream OpenUI [LibrarySpec](https://github.com/thesysdev/openui/blob/main/spec/prompt.md) (spec 1.0) so the frontend or `@openuidev/cli` can generate prompts and validate programs from the same definitions:
+
+```bash
+php artisan openui:export --format=spec
+```
+
+Or from code:
+
+```php
+$spec = OpenUI::spec();                 // array
+$json = OpenUI::specJson(pretty: true); // string
+$spec = OpenUI::spec(['id' => 'support', 'root' => 'Card']); // override config
+```
+
+Add descriptions (optional, backwards compatible) with the reserved `_description` key and array-style props:
+
+```php
+OpenUI::component('Card', [
+    '_description' => 'A container for related content',
+    'title' => ['type' => 'string', 'description' => 'Heading text'],
+    'children' => 'Button[]',
+]);
+// or: OpenUI::component('Card', [...], 'A container for related content');
+```
+
+An `OpenUIComponent` class may also define `description(): string`. Plain `'string'` props keep working unchanged.
+
+Spec metadata lives in `config/openui.php` under `spec` (`id`, `version`, `root`, `groups`, `functions`, `actions`):
+
+```php
+'spec' => [
+    'id' => 'support',
+    'version' => '1.2.0',
+    'root' => 'Card',
+    'groups' => [['name' => 'Layout', 'components' => ['Card']]],
+    'functions' => ['Percent' => ['description' => 'Format as percent', 'params' => ['part' => 'int', 'total' => 'int'], 'returns' => 'string']],
+    'actions' => ['CopyToClipboard' => ['description' => 'Copy text', 'params' => ['text' => 'string']]],
+],
+```
+
+Output contains `schema` (`properties`, `$defs`, `functions`, `actions`), `components` (`signature`, `description`), `componentGroups`, `functions` and `actions`. Prop order is preserved because it is the positional order. `root` and group members must be registered components. Component refs to unregistered components degrade to `any`.
+
 ---
 
 ## Configuration Reference
@@ -334,6 +362,22 @@ php artisan openui:export --force
 'system_prompt_placement'=> 'append',  // 'append' | 'prepend'
 'custom_system_prompt'   => null,      // override the entire generated prompt
 
+'spec_version'           => env('OPENUI_SPEC_VERSION'),     // null = latest (1.1)
+'root_component'         => env('OPENUI_ROOT_COMPONENT', 'Stack'),
+
+'features' => [                        // only enable what your frontend supports
+    'state'             => true,       // $variables, $binding props, @Set / @Reset
+    'expressions'       => true,       // operators, ternaries, member access
+    'builtin_functions' => true,       // @Count, @Filter, @Sort, @Sum, @Each, ...
+    'actions'           => true,       // @ToAssistant, @OpenUrl
+    'queries'           => false,      // Query / Mutation / @Run (opt-in)
+    'edit_mode'         => false,
+    'inline_mode'       => false,
+],
+'tools'     => [],                     // tool names for Query/Mutation (when queries is on)
+'functions' => [],                     // custom @Functions your frontend registers
+'actions'   => [],                     // custom @Actions your frontend handles
+
 'components' => [...],
 
 'allowed_agents' => [],               // empty = all agents; list FQCN to restrict
@@ -343,6 +387,21 @@ php artisan openui:export --force
     'store'   => env('OPENUI_CACHE_STORE', null),
     'ttl'     => env('OPENUI_CACHE_TTL', 3600),
 ],
+```
+
+### Language Features and the Generated Prompt
+
+The generated prompt follows the [OpenUI Lang spec](https://github.com/thesysdev/openui/tree/main/spec) (1.x). It only teaches what you enable under `features`, because a prompt must not teach features the client does not support. Match these flags to your frontend library.
+
+- **`root_component`** is the component the `root` statement produces (default `Stack`). Set it to your library's root, e.g. `'Page'`.
+- **`state`**, **`expressions`**, **`builtin_functions`**, **`actions`** are on by default. **`queries`** is opt-in: it teaches `Query`, `Mutation` and `@Run`, and lists the `tools` you configure.
+- **`spec_version`** sets the version shown in the prompt. A major version below 1 turns every 1.x feature off.
+
+Register the custom functions and actions your frontend defines (`defineFunction` / `defineAction`) so the model can use them. They are described only, never executed, and must start with an uppercase letter and not clash with built-ins:
+
+```php
+OpenUI::function('Percent', ['part' => 'float', 'total' => 'float'], 'Part as a percentage', 'string');
+OpenUI::action('CopyToClipboard', ['text' => 'string'], 'Copy text to the clipboard');
 ```
 
 ---

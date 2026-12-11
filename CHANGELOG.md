@@ -8,9 +8,29 @@ All notable changes to `laravel-openui` will be documented in this file.
 - Component presets: `shadcn` preset mirroring `@openuidev/react-ui` (Stack, Card, Carousel, Tabs, Table, Callout, Stat, charts, Button(s), form fields), selectable via `preset` config / `OPENUI_PRESET` or `OpenUI::usePreset()`
 - `openui:install` command: publishes config, enables a preset, and scaffolds a streaming controller + route and an Inertia/React `<Renderer>` page
 - Controller and React page stubs in `stubs/`
+- System prompt updated to OpenUI Lang spec 1.x: `$state` variables, `@` built-ins (`@Count`, `@Filter`, `@Sort`, `@Sum`, ...), expressions and ternaries, actions (`@Set`, `@Reset`, `@Run`, `@ToAssistant`, `@OpenUrl`), and opt-in `Query` / `Mutation`
+- `features` config (`state`, `expressions`, `builtin_functions`, `actions`, `queries`, `edit_mode`, `inline_mode`) so the prompt only teaches what the client supports
+- `root_component`, `spec_version` and `tools` config keys
+- Custom functions and actions via `functions` / `actions` config or `OpenUI::function()` / `OpenUI::action()`
+- `openui:export --format=spec` and `OpenUI::spec()` / `OpenUI::specJson()` emit the upstream OpenUI LibrarySpec (`LibrarySpecBuilder`)
+- Optional component descriptions (`_description` key, `description` argument, or `description()` on component classes) and prop descriptions (`['type' => 'string', 'description' => '...']`)
+- `spec` config block for `id`, `version`, `root`, `groups`, custom `functions` and `actions`
 
 ### Changed
 - README quickstart rewritten around `openui:install`; frontend examples now use `<Renderer response library isStreaming />`
+- Removed over-assertive hard-coded rules the spec does not state ("NEVER use XML/JSON", "first statement MUST be", "root is always Stack"). `Stack` remains the default root
+- The prompt cache key now covers config, features and custom functions/actions
+
+## [0.2.0] - 2026-12-10
+
+### Added
+- Support for `laravel/ai` ^1.0 (in addition to ^0.3) and Laravel 13 (in addition to 12)
+- `InjectOpenUIPrompt` now handles the SDK's immutable `PendingStep` (via `withInstructions()`), resolving the agent from `$step->options->agent`
+
+### Changed
+- `InjectOpenUIPrompt` is idempotent: it will not inject the OpenUI prompt twice (e.g. on multi-step runs or alongside `GeneratesUI`)
+- README and Boost skill now document per-agent `HasMiddleware` registration; `Ai::middleware()` is not part of laravel/ai 1.x
+- CI matrix covers PHP 8.3/8.4/8.5 with `prefer-lowest` and `prefer-stable`
 
 ## [0.1.1] - 2026-03-14
 
