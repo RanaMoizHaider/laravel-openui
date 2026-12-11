@@ -8,6 +8,8 @@
 
 This package connects [OpenUI](https://openui.com) — the open standard for Generative UI — with the [Laravel AI SDK](https://laravel.com/docs/12.x/ai-sdk). It handles system prompt injection, component library management, caching, and streaming, so your agents can respond with structured, interactive UI instead of plain text.
 
+**Requirements:** PHP 8.3+, Laravel 12 or 13, `laravel/ai` ^0.3 or ^1.0.
+
 ---
 
 ## How It Works
@@ -41,23 +43,33 @@ php artisan vendor:publish --tag=openui
 
 ## Quick Start
 
-### Option 1: Global Middleware (zero-touch, all agents)
+### Option 1: Per-agent Middleware
 
-Register the middleware once in your `AppServiceProvider` and every agent will automatically receive the OpenUI system prompt:
+On `laravel/ai` ^1.0, agent middleware is declared on the agent via the `HasMiddleware` contract and runs once per generation step. `InjectOpenUIPrompt` receives the SDK's immutable `PendingStep` and passes down a copy with the OpenUI prompt added to its instructions (idempotent across steps):
 
 ```php
-// app/Providers/AppServiceProvider.php
-
 use RMH\OpenUI\Middleware\InjectOpenUIPrompt;
-use Laravel\Ai\Facades\Ai;
+use Laravel\Ai\Contracts\Agent;
+use Laravel\Ai\Contracts\HasMiddleware;
+use Laravel\Ai\Promptable;
 
-public function boot(): void
+class MyAgent implements Agent, HasMiddleware
 {
-    Ai::middleware([InjectOpenUIPrompt::class]);
+    use Promptable;
+
+    public function instructions(): string
+    {
+        return 'You are a helpful assistant.';
+    }
+
+    public function middleware(): array
+    {
+        return [new InjectOpenUIPrompt];
+    }
 }
 ```
 
-Your agents need no changes. Stream the response back to your OpenUI frontend:
+Stream the response back to your OpenUI frontend:
 
 ```php
 Route::post('/chat', function (Request $request) {
@@ -101,35 +113,7 @@ HotelSearchAgent::make()->withoutUI()->prompt('Find hotels in Paris');
 
 ---
 
-### Option 3: Per-agent Middleware
-
-Add the middleware only to specific agents:
-
-```php
-use RMH\OpenUI\Middleware\InjectOpenUIPrompt;
-use Laravel\Ai\Contracts\Agent;
-use Laravel\Ai\Contracts\HasMiddleware;
-use Laravel\Ai\Promptable;
-
-class HotelSearchAgent implements Agent, HasMiddleware
-{
-    use Promptable;
-
-    public function instructions(): string
-    {
-        return 'You are a helpful hotel search assistant.';
-    }
-
-    public function middleware(): array
-    {
-        return [new InjectOpenUIPrompt];
-    }
-}
-```
-
----
-
-### Option 4: Anonymous Agents / Inline Calls
+### Option 3: Anonymous Agents / Inline Calls
 
 ```php
 use RMH\OpenUI\Facades\OpenUI;
