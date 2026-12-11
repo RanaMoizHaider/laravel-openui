@@ -228,7 +228,7 @@ export const openUISchema = z.object({
 | Option | Description |
 |--------|-------------|
 | `--path=...` | Custom output path (default: `resources/js/openui.ts`) |
-| `--format=zod\|ts\|json` | Output format (default: `zod`) |
+| `--format=zod\|ts\|json\|spec` | Output format (default: `zod`). `spec` writes a LibrarySpec to `resources/js/openui.spec.json` by default |
 | `--types` | TypeScript types only (shorthand for `--format=ts`) |
 | `--force` | Overwrite existing file |
 
@@ -247,6 +247,50 @@ php artisan openui:export --format=json --path=schema.json
 # Force overwrite
 php artisan openui:export --force
 ```
+
+### Export a LibrarySpec
+
+Emit the upstream OpenUI [LibrarySpec](https://github.com/thesysdev/openui/blob/main/spec/prompt.md) (spec 1.0) so the frontend or `@openuidev/cli` can generate prompts and validate programs from the same definitions:
+
+```bash
+php artisan openui:export --format=spec
+```
+
+Or from code:
+
+```php
+$spec = OpenUI::spec();                 // array
+$json = OpenUI::specJson(pretty: true); // string
+$spec = OpenUI::spec(['id' => 'support', 'root' => 'Card']); // override config
+```
+
+Add descriptions (optional, backwards compatible) with the reserved `_description` key and array-style props:
+
+```php
+OpenUI::component('Card', [
+    '_description' => 'A container for related content',
+    'title' => ['type' => 'string', 'description' => 'Heading text'],
+    'children' => 'Button[]',
+]);
+// or: OpenUI::component('Card', [...], 'A container for related content');
+```
+
+An `OpenUIComponent` class may also define `description(): string`. Plain `'string'` props keep working unchanged.
+
+Spec metadata lives in `config/openui.php` under `spec` (`id`, `version`, `root`, `groups`, `functions`, `actions`):
+
+```php
+'spec' => [
+    'id' => 'support',
+    'version' => '1.2.0',
+    'root' => 'Card',
+    'groups' => [['name' => 'Layout', 'components' => ['Card']]],
+    'functions' => ['Percent' => ['description' => 'Format as percent', 'params' => ['part' => 'int', 'total' => 'int'], 'returns' => 'string']],
+    'actions' => ['CopyToClipboard' => ['description' => 'Copy text', 'params' => ['text' => 'string']]],
+],
+```
+
+Output contains `schema` (`properties`, `$defs`, `functions`, `actions`), `components` (`signature`, `description`), `componentGroups`, `functions` and `actions`. Prop order is preserved because it is the positional order. `root` and group members must be registered components. Component refs to unregistered components degrade to `any`.
 
 ---
 

@@ -4,6 +4,7 @@ namespace RMH\OpenUI;
 
 use RMH\OpenUI\Contracts\OpenUIComponent;
 use RMH\OpenUI\Support\ComponentRegistry;
+use RMH\OpenUI\Support\LibrarySpecBuilder;
 use RMH\OpenUI\Support\SchemaExporter;
 use RMH\OpenUI\Support\SystemPromptBuilder;
 
@@ -21,9 +22,9 @@ class OpenUIManager
      * Usage:
      *   OpenUI::component('Card', ['title' => 'string', 'description' => 'string?'])
      */
-    public function component(string $name, array $props): static
+    public function component(string $name, array $props, ?string $description = null): static
     {
-        $this->registry->register($name, $props);
+        $this->registry->register($name, $props, $description);
         $this->builder->flush();
 
         return $this;
@@ -37,7 +38,11 @@ class OpenUIManager
      */
     public function register(OpenUIComponent $component): static
     {
-        $this->registry->register($component->name(), $component->props());
+        $this->registry->register(
+            $component->name(),
+            $component->props(),
+            method_exists($component, 'description') ? $component->description() : null,
+        );
         $this->builder->flush();
 
         return $this;
@@ -124,5 +129,20 @@ class OpenUIManager
     public function exportSchema(): array
     {
         return $this->exporter->toArray();
+    }
+
+    /**
+     * Build the upstream OpenUI LibrarySpec as an array.
+     *
+     * @param  array<string, mixed>  $options  id, version, root, groups, functions, actions
+     */
+    public function spec(array $options = []): array
+    {
+        return app(LibrarySpecBuilder::class)->with($options)->toArray();
+    }
+
+    public function specJson(array $options = [], bool $pretty = false): string
+    {
+        return app(LibrarySpecBuilder::class)->with($options)->toJson($pretty);
     }
 }

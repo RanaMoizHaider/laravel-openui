@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-openui` will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- `openui:export --format=spec` and `OpenUI::spec()` / `OpenUI::specJson()` emit the upstream OpenUI LibrarySpec (`LibrarySpecBuilder`)
+- Optional component descriptions (`_description` key, `description` argument, or `description()` on component classes) and prop descriptions (`['type' => 'string', 'description' => '...']`)
+- `spec` config block for `id`, `version`, `root`, `groups`, custom `functions` and `actions`
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
