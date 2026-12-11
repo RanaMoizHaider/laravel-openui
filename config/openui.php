@@ -23,6 +23,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Component Preset
+    |--------------------------------------------------------------------------
+    | A ready-made component library mirroring @openuidev/react-ui (Stack, Card,
+    | Carousel, Table, Tabs, Callout, Stat, charts, Button(s), Form fields...).
+    | Loaded before 'components' below, so anything you declare there overrides
+    | the preset.
+    |
+    | 'shadcn' — the react-ui compatible library
+    | 'none'   — only the components you define yourself
+    |
+    | Also available at runtime: OpenUI::usePreset('shadcn')
+    */
+    'preset' => env('OPENUI_PRESET', 'none'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Language Spec Version
     |--------------------------------------------------------------------------
     | The OpenUI Lang spec version the prompt targets (see

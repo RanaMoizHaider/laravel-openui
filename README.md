@@ -27,13 +27,41 @@ Component Library → System Prompt → LLM → OpenUI Lang → Frontend Rendere
 
 ---
 
-## Installation
+## Quickstart
 
 ```bash
 composer require rmh/laravel-openui
+php artisan openui:install --all --preset=shadcn
+npm install @openuidev/react-lang @openuidev/react-ui zod
 ```
 
-Publish the config file:
+`openui:install` publishes `config/openui.php`, sets `OPENUI_PRESET` in `.env`, and (with `--all`, or when you answer yes to the prompts) scaffolds:
+
+| Flag | Creates |
+|------|---------|
+| `--controller` | `app/Http/Controllers/OpenUIChatController.php` + `POST /openui/chat` route |
+| `--frontend` | `resources/js/pages/openui-chat.tsx` (Inertia/React page using `<Renderer>`) |
+| `--preset=shadcn\|none` | Component preset written to `.env` |
+| `--force` | Overwrite existing files |
+
+Add a page route and open it:
+
+```php
+Route::inertia('/openui', 'openui-chat');
+```
+
+The controller streams the model's OpenUI Lang as plain text; the page accumulates it and renders it live:
+
+```tsx
+import { Renderer } from '@openuidev/react-lang';
+import { openuiLibrary } from '@openuidev/react-ui/genui-lib';
+
+<Renderer response={response} library={openuiLibrary} isStreaming={isStreaming} />
+```
+
+`response` is the OpenUI Lang text received so far; `isStreaming` is `true` until the stream ends (it disables form interaction while the UI is incomplete).
+
+Prefer to wire things yourself? Publish only the config:
 
 ```bash
 php artisan vendor:publish --tag=openui
@@ -41,7 +69,35 @@ php artisan vendor:publish --tag=openui
 
 ---
 
-## Quick Start
+## Component Presets
+
+A preset is a ready-made component library that mirrors the genui library in `@openuidev/react-ui`, so what the LLM is told it can generate matches what `openuiLibrary` can render.
+
+```php
+// config/openui.php (or OPENUI_PRESET in .env)
+'preset' => 'shadcn',   // 'shadcn' | 'none'
+```
+
+```php
+// or at runtime
+OpenUI::usePreset('shadcn');
+```
+
+The `shadcn` preset includes:
+
+| Group | Components |
+|-------|------------|
+| Layout | `Stack`, `Card`, `Carousel`, `Tabs` / `TabItem` |
+| Content | `TextContent`, `Callout`, `Table` / `Col`, `Stat` |
+| Charts | `BarChart`, `LineChart`, `AreaChart`, `PieChart`, `Series` |
+| Actions | `Button`, `Buttons` |
+| Forms | `Form`, `FormControl`, `Input`, `TextArea`, `Select` / `SelectItem`, `CheckBoxGroup`, `RadioGroup` |
+
+Presets load first, so entries in `config('openui.components')` or `OpenUI::component()` override a preset component of the same name. `Stat` is a package-level KPI tile (react-ui's `MetricIndicator` has no label); if you use it, define a matching `Stat` component in your frontend library.
+
+---
+
+## Usage
 
 ### Option 1: Per-agent Middleware
 
@@ -301,6 +357,7 @@ Output contains `schema` (`properties`, `$defs`, `functions`, `actions`), `compo
 
 'enabled'                => env('OPENUI_ENABLED', true),
 'design_system'          => env('OPENUI_DESIGN_SYSTEM', 'shadcn'),
+'preset'                 => env('OPENUI_PRESET', 'none'),  // 'shadcn' | 'none'
 'stream_protocol'        => env('OPENUI_STREAM_PROTOCOL', 'vercel'),
 'system_prompt_placement'=> 'append',  // 'append' | 'prepend'
 'custom_system_prompt'   => null,      // override the entire generated prompt
@@ -381,7 +438,7 @@ const components = [
 
 export const library = createLibrary({ root: 'Card', components });
 
-<Renderer library={library} stream={streamFromLaravel} />
+<Renderer response={response} library={library} isStreaming={isStreaming} />
 ```
 
 ### Option 2: Manual Schema Definition
@@ -405,7 +462,7 @@ const Card = defineComponent({
 
 export const library = createLibrary({ root: 'Card', components: [Card] });
 
-<Renderer library={library} stream={streamFromLaravel} />
+<Renderer response={response} library={library} isStreaming={isStreaming} />
 ```
 
 ---

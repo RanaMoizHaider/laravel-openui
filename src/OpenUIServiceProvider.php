@@ -4,7 +4,9 @@ namespace RMH\OpenUI;
 
 use Illuminate\Support\ServiceProvider;
 use RMH\OpenUI\Commands\OpenUIExportCommand;
+use RMH\OpenUI\Commands\OpenUIInstallCommand;
 use RMH\OpenUI\Commands\OpenUIMakeComponentCommand;
+use RMH\OpenUI\Presets\PresetRepository;
 use RMH\OpenUI\Support\ComponentRegistry;
 use RMH\OpenUI\Support\ExtensionRegistry;
 use RMH\OpenUI\Support\LibrarySpecBuilder;
@@ -19,6 +21,8 @@ class OpenUIServiceProvider extends ServiceProvider
 
         $this->app->singleton(ComponentRegistry::class, function ($app) {
             $registry = new ComponentRegistry;
+            // Preset first, so components declared in config can override it.
+            $registry->registerMany(PresetRepository::components($app['config']->get('openui.preset')));
             $registry->loadFromConfig($app['config']->get('openui.components', []));
 
             return $registry;
@@ -79,6 +83,7 @@ class OpenUIServiceProvider extends ServiceProvider
             $this->commands([
                 OpenUIMakeComponentCommand::class,
                 OpenUIExportCommand::class,
+                OpenUIInstallCommand::class,
             ]);
         }
     }

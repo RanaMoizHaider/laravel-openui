@@ -5,6 +5,9 @@ All notable changes to `laravel-openui` will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Component presets: `shadcn` preset mirroring `@openuidev/react-ui` (Stack, Card, Carousel, Tabs, Table, Callout, Stat, charts, Button(s), form fields), selectable via `preset` config / `OPENUI_PRESET` or `OpenUI::usePreset()`
+- `openui:install` command: publishes config, enables a preset, and scaffolds a streaming controller + route and an Inertia/React `<Renderer>` page
+- Controller and React page stubs in `stubs/`
 - System prompt updated to OpenUI Lang spec 1.x: `$state` variables, `@` built-ins (`@Count`, `@Filter`, `@Sort`, `@Sum`, ...), expressions and ternaries, actions (`@Set`, `@Reset`, `@Run`, `@ToAssistant`, `@OpenUrl`), and opt-in `Query` / `Mutation`
 - `features` config (`state`, `expressions`, `builtin_functions`, `actions`, `queries`, `edit_mode`, `inline_mode`) so the prompt only teaches what the client supports
 - `root_component`, `spec_version` and `tools` config keys
@@ -14,6 +17,7 @@ All notable changes to `laravel-openui` will be documented in this file.
 - `spec` config block for `id`, `version`, `root`, `groups`, custom `functions` and `actions`
 
 ### Changed
+- README quickstart rewritten around `openui:install`; frontend examples now use `<Renderer response library isStreaming />`
 - Removed over-assertive hard-coded rules the spec does not state ("NEVER use XML/JSON", "first statement MUST be", "root is always Stack"). `Stack` remains the default root
 - The prompt cache key now covers config, features and custom functions/actions
 
