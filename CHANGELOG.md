@@ -2,6 +2,17 @@
 
 All notable changes to `laravel-openui` will be documented in this file.
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- Support for `laravel/ai` ^1.0 (in addition to ^0.3) and Laravel 13 (in addition to 12)
+- `InjectOpenUIPrompt` now handles the SDK's immutable `PendingStep` (via `withInstructions()`), resolving the agent from `$step->options->agent`
+
+### Changed
+- `InjectOpenUIPrompt` is idempotent: it will not inject the OpenUI prompt twice (e.g. on multi-step runs or alongside `GeneratesUI`)
+- README and Boost skill now document per-agent `HasMiddleware` registration; `Ai::middleware()` is not part of laravel/ai 1.x
+- CI matrix covers PHP 8.3/8.4/8.5 with `prefer-lowest` and `prefer-stable`
+
 ## [0.1.1] - 2026-03-14
 
 ### Added
