@@ -2,7 +2,7 @@
 
 All notable changes to `laravel-openui` will be documented in this file.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-15
 
 ### Added
 - Component presets: `shadcn` preset mirroring `@openuidev/react-ui` (Stack, Card, Carousel, Tabs, Table, Callout, Stat, charts, Button(s), form fields), selectable via `preset` config / `OPENUI_PRESET` or `OpenUI::usePreset()`
@@ -20,19 +20,13 @@ All notable changes to `laravel-openui` will be documented in this file.
 - Output linter: `OpenUI::lint($output)` validates OpenUI Lang model output (fence extraction, statements, unknown components, argument count, required props, enum/type checks, unresolved references, orphans, missing `root`) and returns a structured `LintResult` of `Issue` objects
 - `openui:lint {file?}` artisan command (`--strict`, `--json`; reads STDIN when no file is given)
 - `LintOpenUIOutput` Laravel AI SDK middleware, `OpenUILintFailed` event and a `lint` config block (disabled by default) with optional single retry that appends the error list to the prompt
+- Support for `laravel/ai` ^1.0 (in addition to ^0.3) and Laravel 13 (in addition to 12)
+- `InjectOpenUIPrompt` now handles the SDK's immutable `PendingStep` (via `withInstructions()`), resolving the agent from `$step->options->agent`
 
 ### Changed
 - README quickstart rewritten around `openui:install`; frontend examples now use `<Renderer response library isStreaming />`
 - Removed over-assertive hard-coded rules the spec does not state ("NEVER use XML/JSON", "first statement MUST be", "root is always Stack"). `Stack` remains the default root
 - The prompt cache key now covers config, features and custom functions/actions
-
-## [0.2.0] - 2026-12-10
-
-### Added
-- Support for `laravel/ai` ^1.0 (in addition to ^0.3) and Laravel 13 (in addition to 12)
-- `InjectOpenUIPrompt` now handles the SDK's immutable `PendingStep` (via `withInstructions()`), resolving the agent from `$step->options->agent`
-
-### Changed
 - `InjectOpenUIPrompt` is idempotent: it will not inject the OpenUI prompt twice (e.g. on multi-step runs or alongside `GeneratesUI`)
 - README and Boost skill now document per-agent `HasMiddleware` registration; `Ai::middleware()` is not part of laravel/ai 1.x
 - CI matrix covers PHP 8.3/8.4/8.5 with `prefer-lowest` and `prefer-stable`
