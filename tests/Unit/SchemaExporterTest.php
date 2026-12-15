@@ -178,6 +178,18 @@ class SchemaExporterTest extends TestCase
         $this->assertStringContainsString('items: z.array(z.string())', $zod);
     }
 
+    public function test_to_zod_component_arrays_remain_valid_typescript(): void
+    {
+        $exporter = $this->makeExporter([
+            'Carousel' => ['cards' => 'Card[]'],
+        ]);
+
+        $zod = $exporter->toZod();
+
+        $this->assertStringContainsString("cards: z.array(z.unknown()).describe('Card[]'),", $zod);
+        $this->assertStringNotContainsString('// TODO', $zod);
+    }
+
     public function test_to_zod_empty_components(): void
     {
         $exporter = $this->makeExporter([]);

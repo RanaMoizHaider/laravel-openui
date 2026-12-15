@@ -177,7 +177,7 @@ class SchemaExporter
             'array' => 'z.array(z.unknown())',
             'enum' => 'z.enum(['.implode(', ', array_map(fn ($v) => "'{$v}'", $parsed['variants'])).'])',
             'primitiveArray' => 'z.array('.$this->primitiveToZodType($parsed['innerType']).')',
-            'componentArray' => "z.array(z.unknown()) // TODO: {$parsed['component']}[]",
+            'componentArray' => "z.array(z.unknown()).describe('{$parsed['component']}[]')",
             default => 'z.unknown()',
         };
 
